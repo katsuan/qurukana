@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja" data-ls-dark="auto">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>くるかな｜LINE でできる日程調整</title>
+<meta name="description" content="来れる日を、○△×でそろえよう。候補の日を LINE で送って、○△× で答えてもらう日程調整。">
+<meta name="theme-color" content="#0284C7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16151a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="くるかな 〜QuruKana〜">
+<meta property="og:description" content="来れる日を、○△×でそろえよう。候補の日を LINE で送って、○△× で答えてもらう日程調整。">
+<meta property="og:url" content="https://katsuan.github.io/qurukana/">
+<meta property="og:image" content="https://katsuan.github.io/qurukana/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<!-- Q キット（おくるんの共通部品）。くるかなの色と字・くるかなにしかない見た目は style.css -->
+<link rel="stylesheet" href="https://katsuan.github.io/oqrn/shared/ui.css?v=20261117232934">
+<link rel="stylesheet" href="style.css?v=202612052241">
+</head>
+<body>
+<div id="app" class="ls-page ls-stack">
+  <div class="loading" role="status" aria-label="読みこみ中">
+    <span class="ls-skeleton loading-head"></span>
+    <span class="ls-skeleton loading-card"></span>
+  </div>
+</div>
+<!-- 「📤 くるかなを紹介する」：おくるんで紹介カードを送る窓口（oqrn/shared/tool-share.js。中身は oqrn/data/hub-links.json） -->
+<div class="tool-share-slot" data-tool-share></div>
+<script src="https://katsuan.github.io/oqrn/shared/week-start.js?v=20261117232934"></script>
+<script src="js/names.js?v=202612052241"></script>
+<script src="js/markup.js?v=202612052241"></script>
+<script src="js/dates.js?v=202612052241"></script>
+<script src="js/notice.js?v=202612052241"></script>
+<script>
+  document.getElementById('app').innerHTML = AppUtil.loadingHtml();
+</script>
+<!-- LIFF を起こす・ブラウザ版のシートは Q キット（platform.js がすぐ使うので defer にしない） -->
+<script src="https://katsuan.github.io/oqrn/shared/liff.js?v=20261117232934"></script>
+<script src="js/config.js?v=202612052241"></script>
+<script src="js/platform.js?v=202612052241"></script>
+<script src="js/api.js?v=202612052241"></script>
+<script src="js/router.js?v=202612052241"></script>
+<script src="js/flexPreview.js?v=202612052241"></script>
+<script src="js/views/sheet.js?v=202612052241"></script>
+<script src="js/views/meIcon.js?v=202612052241"></script>
+<script src="js/views/previewModal.js?v=202612052241"></script>
+<script src="js/cards.js?v=202612052241"></script>
+<script src="js/share.js?v=202612052241"></script>
+<script src="js/views/optionComments.js?v=202612052241"></script>
+<script src="js/views/optionCard.js?v=202612052241"></script>
+<script src="js/views/list.js?v=202612052241"></script>
+<script src="js/views/create.js?v=202612052241"></script>
+<script src="js/views/detailHeader.js?v=202612052241"></script>
+<script src="js/views/respondents.js?v=202612052241"></script>
+<script src="js/views/detail.js?v=202612052241"></script>
+<script src="js/views/calendar.js?v=202612052241"></script>
+<script src="js/views/guide.js?v=202612052241"></script>
+<script src="app.js?v=202612052241"></script>
+<!-- Q キットの動き（トースト・入力中は下の帯を隠す など） -->
+<script src="https://katsuan.github.io/oqrn/shared/ui.js?v=20261117232934" defer></script>
+<!-- 一覧の見出しの右の本人のアイコン（つづく・しょくじ・キロっく・ひっくりと同じ。Q キット。window.QLineMe。js/views/meIcon.js が使う） -->
+<script src="https://katsuan.github.io/oqrn/shared/line-me.js?v=20261117232934" defer></script>
+<script src="https://katsuan.github.io/oqrn/shared/tool-share.js?v=20261117232934" data-tool="qurukana" defer></script>
+<!-- 電波がなくても開けるように（sw.js） -->
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});</script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+// LINE（LIFF）とのつなぎ（AppPlatform）：だれが使っているか（本人）・LINE の鍵・ブラウザ版の案内。
+// app.js が最初に initIdentity を呼ぶ。手元で試すとき（localhost）は、この端末だけの仮の ID で動く
+const AppPlatform = (() => {
+  let identityPromise = null;
+  // LIFF を起こし終えた（起こせなかった・手元で試すときも）約束。一覧の見出しの本人のアイコン（js/views/meIcon.js）が待つ。LIFF を2回起こさない
+  let liffDone = () => {};
+  const liffReadyPromise = new Promise((resolve) => { liffDone = resolve; });
+
+  // 手元で試しているか（file:・localhost・127.0.0.1）
+  function isLocalPreviewEnvironment() {
+    const hostname = String(window.location.hostname || '').toLowerCase();
+    return (
+      window.location.protocol === 'file:' ||
+      hostname === '127.0.0.1' ||
+      hostname === 'localhost' ||
+      hostname === '0.0.0.0'
+    );
+  }
+
+  // 手元で試すときの仮の ID（この端末に残して、毎回同じにする）
+  function getStableDebugUserId() {
+    const storageKey = 'schedule-coordinator-debug-user-id';
+    try {
+      let id = window.localStorage.getItem(storageKey);
+      if (!id) {
+        id = 'debug-user-' + Math.random().toString(36).slice(2, 10);
+        window.localStorage.setItem(storageKey, id);
+      }
+      return id;
+    } catch (err) {
+      return 'debug-user-' + Math.random().toString(36).slice(2, 10);
+    }
+  }
+
+  // 手元で試すときの本人（仮の ID と名前）
+  function debugIdentity(displayName) {
+    return {
+      userId: getStableDebugUserId(),
+      displayName: displayName || 'デバッグユーザー',
+      pictureUrl: '',
+    };
+  }
+
+  // 本人（userId・名前・アイコン）を決めて返す。LINE 版なら LIFF から、ブラウザ版ならログインするかを選んでもらう。1回だけ動く
+  async function initIdentity() {
+    if (identityPromise) return identityPromise;
+
+    identityPromise = (async () => {
+      const config = await AppConfig.load();
+      const liffId = config.liffId;
+
+      if (isLocalPreviewEnvironment() || !window.liff || !liffId || liffId === 'YOUR_LIFF_ID') {
+        liffDone();
+        return debugIdentity();
+      }
+
+      try {
+        // LIFF を起こすのは Q キット（shared/liff.js の LineShareLiff.init。10秒で終わらなければ、起こせなかったあつかい）
+        const kit = window.LineShareLiff;
+        if (kit) {
+          window.LINE_SHARE_CONFIG = Object.assign({}, window.LINE_SHARE_CONFIG, { liffId });
+          const result = await kit.init({ login: 'none' });
+          if (!result.ready) throw new Error(result.reason || 'failed');
+        } else {
+          await liff.init({ liffId });
+        }
+      } catch (err) {
+        console.error('liff.init 失敗', err);
+        liffDone();
+        return debugIdentity();
+      }
+      liffDone();
+
+      if (!liff.isLoggedIn()) {
+        if (typeof liff.login === 'function') {
+          // ブラウザ版では、黙ってログイン画面へ飛ばさず、LINE 版で開くかログインするかを選んでもらう
+          if (typeof liff.isInClient === 'function' && !liff.isInClient()) {
+            showOutsideChoice(liffId);
+            return new Promise(() => {}); // どちらかを選ぶとページを移るので解決しない
+          }
+          // ログイン後は今のページ（?event= 付き）に戻す。指定しないと LIFF の入口に戻り、開いていた予定から外れる
+          login();
+          return new Promise(() => {}); // ログインリダイレクトへ遷移するため解決しない
+        }
+        return debugIdentity();
+      }
+
+      try {
+        const profile = await liff.getProfile();
+        return {
+          userId: profile.userId,
+          displayName: profile.displayName || 'LINE ユーザー',
+          pictureUrl: profile.pictureUrl || '',
+        };
+      } catch (err) {
+        console.error('liff.getProfile 失敗', err);
+        return debugIdentity('LINE ユーザー');
+      }
+    })();
+
+    return identityPromise;
+  }
+
+  // ブラウザ版で開いたとき：だれの回答かを LINE で分けるので、LINE 版で開くかログインするかを選ぶ（ひっくり・おくるんと同じ考え方）。
+  // シートは Q キットのもの（shared/liff.js の outsideChoice）。LINE 版で開くときは、開いていた予定（?event=）もそのまま持っていく
+  function showOutsideChoice(liffId) {
+    window.LineShareLiff?.outsideChoice({
+      icon: 'icon.svg',
+      text: `${SERVICE_NAME.name}は、LINE の名前で ○△× を答えます。下のどちらかで使えます。`,
+      appUrl: () => `https://liff.line.me/${encodeURIComponent(liffId)}${window.location.search}`,
+      loginLabel: 'ログインして使う',
+    });
+  }
+
+  // このブラウザのまま LINE でログインして、今のページ（?event= 付き）に戻る（Q キットの LineShareLiff.login）
+  function login() {
+    if (window.LineShareLiff) {
+      window.LineShareLiff.login();
+      return;
+    }
+    liff.login({ redirectUri: window.location.href });
+  }
+
+  // GAS に本人を確かめてもらうための LINE のログイン証明（ローカルで試すときはない）
+  function getAccessToken() {
+    try {
+      return window.liff && typeof liff.getAccessToken === 'function' ? (liff.getAccessToken() || '') : '';
+    } catch (err) {
+      return '';
+    }
+  }
+
+  return { initIdentity, getAccessToken, liffReady: () => liffReadyPromise };
+})();
